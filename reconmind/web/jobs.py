@@ -435,7 +435,7 @@ class JobManager:
             if (job is not None and job.meta["status"] == RUNNING and job.proc is not None
                     and job.proc.poll() is None):
                 job.meta["status"] = STOPPED
-                job.lines.append("Stopped from the web app.")
+                job.lines.append("Stopped from the app.")
                 self._save(job)
                 stopping = True
                 lst = self._lists.get(job.meta.get("list"))

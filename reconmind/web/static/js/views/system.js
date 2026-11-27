@@ -194,6 +194,35 @@ function settingsPanel(initialAI, initialNVD, afterSave) {
   return panel;
 }
 
+/*
+ * Your authorized networks: a future component. It is shown so the plan is
+ * visible, but every control is disabled and nothing here calls the server.
+ * The allowed networks stay fixed in reconmind/core/config.py, and the
+ * authorization gate is unchanged.
+ */
+function authorizedNetworksFuture() {
+  return h('div', { class: 'future-box sys-future', 'data-future': 'authorized-networks' },
+    h('span', { class: 'future-badge', text: 'Future component' }),
+    h('h3', { class: 'sys-subhead', text: 'Your authorized networks' }),
+    h('p', { class: 'future-lead',
+      text: 'Planned: add a network you own or have written permission to test. '
+      + 'In this version the allowed networks above are fixed, and nothing here can change them.' }),
+    h('label', { for: 'sys-auth-network', class: 'label', text: 'Network' }),
+    h('input', { id: 'sys-auth-network', class: 'field field-mono', type: 'text',
+      disabled: true, placeholder: '192.168.1.0/24', 'aria-describedby': 'sys-auth-how' }),
+    h('label', { class: 'sys-auth-confirm' },
+      h('input', { id: 'sys-auth-permission', type: 'checkbox', disabled: true }),
+      h('span', { text: 'I own this network or have written permission to test it' })),
+    h('button', { type: 'button', class: 'btn quiet', disabled: true, text: 'Add network' }),
+    h('ol', { class: 'future-steps', id: 'sys-auth-how' },
+      h('li', null, h('b', { text: 'Permission first. ' }),
+        'A network is added only after you confirm you own it or may test it.'),
+      h('li', null, h('b', { text: 'Blocked still wins. ' }),
+        'A network on the always blocked list can never be added.'),
+      h('li', null, h('b', { text: 'Every change is logged. ' }),
+        'Each add or removal is written to the authorization log, and the gate checks it again before any tool runs.')));
+}
+
 export function mountSystem(view) {
   let alive = true;
   const root = h('main', { class: 'page page-wide system-page' });
@@ -267,7 +296,8 @@ export function mountSystem(view) {
       h('h3', { class: 'sys-subhead', text: 'Always blocked' }),
       h('div', { class: 'sys-networks' },
         ...asList(safety.denylist).map((network) =>
-          h('span', { class: 'sys-network blocked', text: label(network) }))));
+          h('span', { class: 'sys-network blocked', text: label(network) }))),
+      authorizedNetworksFuture());
     const free = typeof storage.free_bytes === 'number'
       ? (storage.free_bytes / (1024 ** 3)).toFixed(1) + ' GiB free' : 'Space unavailable';
     const storagePanel = section('Storage',

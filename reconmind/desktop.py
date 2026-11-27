@@ -3,11 +3,12 @@ ReconMind desktop launcher.
 
     python3 -m reconmind.desktop        (the menu entry and the `reconmind` command run this)
 
-Starts the local server on 127.0.0.1 and opens ReconMind in its own window:
-
-1. pywebview (a native window) when it and its GTK WebKit libraries are installed,
-2. else a Chromium style browser in app mode (its own window, no tabs or address bar),
-3. else the default browser.
+Starts ReconMind's engine on 127.0.0.1 and opens ReconMind in its own native
+desktop window (pywebview with GTK WebKit). ReconMind is a desktop application:
+it never opens in a web browser. If the window cannot open (the GTK WebKit
+libraries are missing, or there is no display), ReconMind says so in the
+terminal and as a desktop notification, tells the user to run ./install.sh,
+and exits.
 
 If ReconMind is already running, the window opens on that server instead of a
 second one. The first page is Setup when a tool or the model is missing, so a
@@ -25,17 +26,17 @@ import sys
 import threading
 import time
 import urllib.request
-import webbrowser
 
 HOST = "127.0.0.1"
 PORTS = range(8000, 8011)
 TITLE = "ReconMind"
 SIZE = (1360, 900)
 MIN_SIZE = (900, 640)
-BROWSERS = ("chromium", "chromium-browser", "google-chrome", "google-chrome-stable",
-            "brave-browser", "microsoft-edge")
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PROFILE = os.path.join(os.path.expanduser("~"), ".local", "share", "reconmind", "window-profile")
+ICON = os.path.join(REPO_ROOT, "reconmind", "web", "static", "img", "reconmind-icon.png")
+NO_WINDOW = ("ReconMind could not open its desktop window. Its window toolkit (GTK WebKit "
+             "for pywebview) is missing, or there is no display. To fix it, open a terminal "
+             "in the ReconMind folder and run ./install.sh")
 
 
 def _get(port, path, timeout=1.5):
@@ -138,82 +139,78 @@ def native_window_available(env=os.environ):
         return False
 
 
-def open_browser_window(url, which=shutil.which, popen=subprocess.Popen,
-                        browser_open=webbrowser.open):
-    """A Chromium style app window, else the default browser."""
-    for name in BROWSERS:
-        binary = which(name)
-        if binary:
-            os.makedirs(PROFILE, mode=0o700, exist_ok=True)
-            proc = popen([binary, "--app=" + url, "--user-data-dir=" + PROFILE,
-                          "--window-size={w},{h}".format(w=SIZE[0], h=SIZE[1]),
-                          "--no-first-run", "--no-default-browser-check"],
-                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                         stderr=subprocess.DEVNULL)
-            return "app", proc.wait
-    browser_open(url)
-    return "browser", None
+class WindowUnavailable(RuntimeError):
+    """The native desktop window cannot open here."""
 
 
-def open_window(url, webview_module=None, which=shutil.which, popen=subprocess.Popen,
-                browser_open=webbrowser.open, native=None):
-    """Open url in the best available window. Returns (kind, waiter): waiter()
-    blocks until the window closes, or is None when that cannot be known."""
-    native = native_window_available() if native is None else native
-    if native:
-        if webview_module is None:
-            import webview as webview_module  # pywebview
+def show_error(message, which=shutil.which, popen=subprocess.Popen):
+    """Tell the user in the terminal and, when possible, as a desktop
+    notification, so a launch from the app menu is not silent."""
+    print(message, file=sys.stderr)
+    if which("notify-send"):
         try:
-            webview_module.create_window(TITLE, url, width=SIZE[0], height=SIZE[1],
-                                         min_size=MIN_SIZE, background_color="#070708")
-        except Exception as exc:
-            print("Native window unavailable ({e}). Using a browser window.".format(e=exc))
-        else:
-            def wait():
-                try:
-                    webview_module.start()
-                except Exception as exc:  # the backend failed while starting
-                    print("Native window failed ({e}). Using a browser window.".format(e=exc))
-                    _, waiter = open_browser_window(url, which, popen, browser_open)
-                    if waiter is not None:
-                        waiter()
-                    else:
-                        _wait_forever()
-            return "window", wait
-    return open_browser_window(url, which, popen, browser_open)
+            popen(["notify-send", "-a", TITLE, "-i", ICON, "ReconMind could not open", message],
+                  stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except Exception:
+            pass
 
 
-def _wait_forever():
-    print("Press Ctrl+C here to quit ReconMind.")
-    while True:
-        time.sleep(1)
+def open_window(url, webview_module=None, native=None):
+    """Open url in ReconMind's native desktop window. Returns wait(), which
+    blocks until the window closes. Raises WindowUnavailable when the window
+    cannot open. There is no browser fallback."""
+    native = native_window_available() if native is None else native
+    if not native:
+        raise WindowUnavailable(NO_WINDOW)
+    if webview_module is None:
+        import webview as webview_module  # pywebview
+    try:
+        webview_module.create_window(TITLE, url, width=SIZE[0], height=SIZE[1],
+                                     min_size=MIN_SIZE, background_color="#070708")
+    except Exception as exc:
+        raise WindowUnavailable(NO_WINDOW) from exc
+
+    def wait():
+        try:
+            webview_module.start()
+        except Exception as exc:  # the backend failed while starting
+            raise WindowUnavailable(NO_WINDOW) from exc
+    return wait
 
 
 def main(argv=None):
     os.chdir(REPO_ROOT)  # reports/, logs/ and .env live in the repo root, as for the CLI
+    if not native_window_available():
+        show_error(NO_WINDOW)
+        return 1
     port = running_reconmind()
     server = None
     if port is None:
         try:
             server = Server(free_port())
         except ImportError:
-            print("Missing web packages. Run ./install.sh in the ReconMind folder first.")
+            show_error("Missing packages. Run ./install.sh in the ReconMind folder first.")
             return 1
         server.start()
         port = server.port
     url = "http://{h}:{p}/{page}".format(h=HOST, p=port, page=first_page(port))
-    kind, wait = open_window(url)
-    print("ReconMind is open at " + url)
-    if server is None:
-        return 0  # the window belongs to the ReconMind that was already running
     try:
-        if wait is not None:
-            wait()
-        else:
-            _wait_forever()
+        wait = open_window(url, native=True)
+        print("ReconMind is open.")
+        wait()
+    except WindowUnavailable as exc:
+        show_error(str(exc))
+        if server is not None and not server.busy():
+            server.stop()
+        return 1
+    except KeyboardInterrupt:
+        pass
+    if server is None:
+        return 0  # the window belonged to the ReconMind that was already running
+    try:
         if server.busy():
             print("A scan or setup is still running, so ReconMind keeps working until it "
-                  "ends. Open {u} to follow it.".format(u=url))
+                  "ends. Open ReconMind again from the app menu to follow it.")
             while server.busy():
                 time.sleep(2)
     except KeyboardInterrupt:

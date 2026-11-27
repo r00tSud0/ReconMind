@@ -1342,3 +1342,10 @@ html:not(.scanning) .slab { animation: none; }
 
 /* Answering a question: the status dot turns yellow like MORVAIN-X0's lights. */
 .agent-char.state-answering .agent-dot{background:#F7C948;box-shadow:0 0 10px #F7C948}
+
+/* ---- System: Your authorized networks, a future component (shown, never runs) ---- */
+.sys-future { margin-top: 18px; padding: 16px 18px; border-radius: 14px; border: 1px dashed rgba(255,255,255,.16); background: rgba(10,10,11,.35); }
+.sys-future .sys-subhead { margin: 0; }
+.sys-future .field:disabled, .sys-future .btn:disabled, .sys-future input[type=checkbox]:disabled { opacity: .45; cursor: not-allowed; }
+.sys-auth-confirm { display: flex; align-items: center; gap: 10px; color: var(--text-faint, #77777f); }
+.sys-future .btn { align-self: flex-start; }

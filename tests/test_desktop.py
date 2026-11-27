@@ -7,49 +7,63 @@ from reconmind import desktop
 URL = "http://127.0.0.1:8000/#/new"
 
 
-class Proc:
-    def wait(self):
-        return 0
-
-
 class WindowTests(unittest.TestCase):
+    """ReconMind is a desktop application: a native window or a clear error, never a browser."""
+
     def test_native_window_when_available(self):
         webview = mock.Mock()
-        kind, wait = desktop.open_window(URL, webview_module=webview, native=True)
-        self.assertEqual(kind, "window")
-        webview.create_window.assert_called_once()
+        wait = desktop.open_window(URL, webview_module=webview, native=True)
         self.assertEqual(webview.create_window.call_args[0][:2], ("ReconMind", URL))
         wait()
         webview.start.assert_called_once()
 
-    def test_native_failure_at_start_falls_back_to_app_window(self):
+    def test_no_native_window_raises_instead_of_a_browser(self):
+        with self.assertRaises(desktop.WindowUnavailable) as caught:
+            desktop.open_window(URL, webview_module=mock.Mock(), native=False)
+        self.assertIn("./install.sh", str(caught.exception))
+
+    def test_failure_at_start_raises_instead_of_a_browser(self):
         webview = mock.Mock()
         webview.start.side_effect = RuntimeError("no GTK")
-        calls = []
-        kind, wait = desktop.open_window(
-            URL, webview_module=webview, native=True,
-            which=lambda name: "/usr/bin/chromium" if name == "chromium" else None,
-            popen=lambda argv, **kw: calls.append(argv) or Proc())
-        wait()
-        self.assertEqual(calls[0][0], "/usr/bin/chromium")
-        self.assertIn("--app=" + URL, calls[0])
+        wait = desktop.open_window(URL, webview_module=webview, native=True)
+        with self.assertRaises(desktop.WindowUnavailable):
+            wait()
 
-    def test_app_window_uses_its_own_profile(self):
-        calls = []
-        kind, wait = desktop.open_window(
-            URL, native=False, which=lambda name: "/usr/bin/" + name,
-            popen=lambda argv, **kw: calls.append(argv) or Proc())
-        self.assertEqual(kind, "app")
-        self.assertTrue(any(a.startswith("--user-data-dir=") and "reconmind" in a for a in calls[0]))
+    def test_failure_at_create_raises(self):
+        webview = mock.Mock()
+        webview.create_window.side_effect = RuntimeError("no backend")
+        with self.assertRaises(desktop.WindowUnavailable):
+            desktop.open_window(URL, webview_module=webview, native=True)
 
-    def test_default_browser_last(self):
-        opened = []
-        kind, wait = desktop.open_window(URL, native=False, which=lambda name: None,
-                                         browser_open=opened.append)
-        self.assertEqual((kind, wait, opened), ("browser", None, [URL]))
+    def test_no_browser_code_at_all(self):
+        with open(desktop.__file__, encoding="utf-8") as f:
+            source = f.read()
+        for word in ("webbrowser", "--app=", "chromium", "google-chrome"):
+            self.assertNotIn(word, source)
 
     def test_no_display_means_no_native_window(self):
         self.assertFalse(desktop.native_window_available(env={}))
+
+    def test_main_exits_with_a_clear_message_when_no_window(self):
+        shown = []
+        with mock.patch.object(desktop, "native_window_available", return_value=False), \
+                mock.patch.object(desktop, "show_error", side_effect=shown.append), \
+                mock.patch.object(desktop.os, "chdir"):
+            self.assertEqual(desktop.main([]), 1)
+        self.assertEqual(shown, [desktop.NO_WINDOW])
+
+    def test_error_also_goes_to_a_desktop_notification(self):
+        calls = []
+        desktop.show_error("msg", which=lambda name: "/usr/bin/notify-send",
+                           popen=lambda argv, **kw: calls.append(argv))
+        self.assertEqual(calls[0][0], "notify-send")
+        self.assertIn("msg", calls[0])
+
+    def test_web_entry_opens_the_desktop_app(self):
+        from reconmind.web import __main__ as web_main
+        with mock.patch.object(desktop, "main", return_value=0) as m:
+            self.assertEqual(web_main.main(["x"]), 0)
+        m.assert_called_once()
 
 
 class PageTests(unittest.TestCase):

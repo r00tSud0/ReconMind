@@ -173,32 +173,10 @@ uninstall.sh  uninstaller
 
 ## Citations and acknowledgements
 
-**Research and data**
-
-* Deng, G., et al. (2024). PentestGPT: Evaluating and Harnessing Large Language Models for Automated Penetration Testing. USENIX Security 2024. https://www.usenix.org/conference/usenixsecurity24/presentation/deng
-* Li, Z., Dutta, S., and Naik, M. (2025). IRIS: LLM-Assisted Static Analysis for Detecting Security Vulnerabilities. ICLR 2025. https://arxiv.org/abs/2405.17238
-* Strom, B. E., et al. (2018, revised 2020). MITRE ATT&CK: Design and Philosophy. The MITRE Corporation. https://attack.mitre.org
-* MITRE Center for Threat-Informed Defense. Threat Report ATT&CK Mapper (TRAM). https://github.com/center-for-threat-informed-defense/tram
-* MITRE Center for Threat-Informed Defense. (2021). Mapping ATT&CK to CVE for Impact. https://ctid.mitre.org/projects/mapping-attck-to-cve-for-impact/
-* Beltagy, I., Lo, K., and Cohan, A. (2019). SciBERT: A Pretrained Language Model for Scientific Text. EMNLP-IJCNLP 2019. https://aclanthology.org/D19-1371/
-* Rani, N., et al. (2024). TTPXHunter: Actionable Threat Intelligence Extraction as TTPs from Finished Cyber Threat Reports. Digital Threats: Research and Practice. https://arxiv.org/abs/2403.03267
-* Aghaei, E., et al. (2023). SecureBERT: A Domain-Specific Language Model for Cybersecurity. SecureComm 2022 Proceedings. https://arxiv.org/abs/2204.02685
-* Aghaei, E., et al. (2025). SecureBERT 2.0: Advanced Language Model for Cybersecurity Intelligence. https://arxiv.org/abs/2510.00240
-* Grigorescu, O., et al. (2022). CVE2ATT&CK: BERT-Based Mapping of CVEs to MITRE ATT&CK Techniques. Algorithms, 15(9), 314. https://www.mdpi.com/1999-4893/15/9/314
-* Abdeen, B., et al. (2023). SMET: Semantic Mapping of CVE to ATT&CK and Its Application to Cybersecurity. DBSec 2023. https://csrc.nist.gov/pubs/conference/2023/07/12/smet-semantic-mapping-of-cve-to-attck-and-its-appl/final
-* Fayyazi, R., Taghdimi, R., and Yang, S. J. (2024). Advancing TTP Analysis: Harnessing the Power of Large Language Models with Retrieval Augmented Generation. https://arxiv.org/abs/2401.00280
-* OffSec. Exploit Database. https://www.exploit-db.com
-* CVE Program. CVE List. https://github.com/CVEProject/cvelistV5
-* NIST. National Vulnerability Database. https://nvd.nist.gov
-
-**Software**
-
-nmap, searchsploit, httpx and nuclei (ProjectDiscovery), ffuf, testssl.sh, enum4linux-ng, Semgrep, Bandit, Python, FastAPI, Uvicorn, pywebview, PyTorch, Hugging Face Transformers, Google Colab, OpenRouter, and Ollama. Metasploitable 2 by Rapid7 was the lab target.
-
-**AI tools used**
-
-I used Claude (Anthropic), through claude.ai and Claude Code, to help write and debug code. I reviewed, tested, and edited everything it produced, and every result reported here comes from code I ran. Nemotron 3 Ultra (NVIDIA), free through OpenRouter, was the prompted LLM baseline in the evaluation. Inside ReconMind, the user chooses the language model.
-
-**Acknowledgements**
-
-Thank you to MITRE and the Center for Threat-Informed Defense for making ATT&CK, TRAM, and the CVE mappings freely available, and to the developers of the open source tools ReconMind is built on.
+The full list of research papers, datasets, and tools used in this project is in the
+Citations and Acknowledgements section of the [final report](ReconMind_Report.pdf).
+ReconMind builds on MITRE ATT&CK, MITRE TRAM, the MITRE CTID CVE mappings, SciBERT,
+Exploit-DB, and the NVD, and uses open source tools including nmap, searchsploit, httpx,
+ffuf, nuclei, testssl.sh, enum4linux-ng, Semgrep, Bandit, FastAPI, pywebview, PyTorch,
+and Hugging Face Transformers. I used Claude (Anthropic) to help write and debug code,
+and I reviewed and tested everything it produced.
